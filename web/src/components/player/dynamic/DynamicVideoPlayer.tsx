@@ -13,7 +13,7 @@ import { Recording } from "@/types/record";
 import { Preview } from "@/types/preview";
 import PreviewPlayer, { PreviewController } from "../PreviewPlayer";
 import { DynamicVideoController } from "./DynamicVideoController";
-import HlsVideoPlayer, { HlsSource } from "../HlsVideoPlayer";
+import HlsVideoPlayer, { HlsSource, ZoomTransform } from "../HlsVideoPlayer";
 import { useDetailStream } from "@/context/detail-stream-context";
 import { TimeRange } from "@/types/timeline";
 import ActivityIndicator from "@/components/indicators/activity-indicator";
@@ -137,6 +137,8 @@ export default function DynamicVideoPlayer({
   // Don't set source until recordings load - we need accurate startPosition
   // to avoid hls.js clamping to video end when startPosition exceeds duration
   const [source, setSource] = useState<HlsSource | undefined>(undefined);
+  // while scrubbing the preview stands in for the zoomed video
+  const [zoom, setZoom] = useState<ZoomTransform>();
 
   // start at correct time
 
@@ -347,6 +349,7 @@ export default function DynamicVideoPlayer({
           fullscreen={fullscreen}
           fillHeight={fillHeight}
           onToggleFillHeight={onToggleFillHeight}
+          onTransformed={setZoom}
           inpointOffset={inpointOffset}
           onTimeUpdate={onTimeUpdate}
           onPlayerLoaded={onPlayerLoaded}
@@ -384,20 +387,40 @@ export default function DynamicVideoPlayer({
           transformedOverlay={transformedOverlay}
         />
       )}
-      <PreviewPlayer
-        className={cn(
-          className,
-          isScrubbing || isLoading ? "visible" : "hidden",
-        )}
-        camera={camera}
-        timeRange={timeRange}
-        cameraPreviews={cameraPreviews}
-        startTime={startTimestamp}
-        isScrubbing={isScrubbing}
-        onControllerReady={(previewController) =>
-          setPreviewController(previewController)
+      <div
+        className={
+          fillHeight
+            ? "pointer-events-none absolute inset-0 overflow-hidden"
+            : "contents"
         }
-      />
+      >
+        <div
+          className={fillHeight ? "size-full" : "contents"}
+          style={
+            fillHeight && zoom
+              ? {
+                  transform: `translate(${zoom.positionX}px, ${zoom.positionY}px) scale(${zoom.scale})`,
+                  transformOrigin: "0 0",
+                }
+              : undefined
+          }
+        >
+          <PreviewPlayer
+            className={cn(
+              fillHeight ? "size-full" : className,
+              isScrubbing || isLoading ? "visible" : "hidden",
+            )}
+            camera={camera}
+            timeRange={timeRange}
+            cameraPreviews={cameraPreviews}
+            startTime={startTimestamp}
+            isScrubbing={isScrubbing}
+            onControllerReady={(previewController) =>
+              setPreviewController(previewController)
+            }
+          />
+        </div>
+      </div>
       {!isScrubbing && (isLoading || isBuffering) && !noRecording && (
         <ActivityIndicator className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />
       )}

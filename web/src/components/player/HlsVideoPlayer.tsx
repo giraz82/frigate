@@ -35,6 +35,12 @@ const unsupportedErrorCodes = [
   MediaError.MEDIA_ERR_DECODE,
 ];
 
+export type ZoomTransform = {
+  scale: number;
+  positionX: number;
+  positionY: number;
+};
+
 export interface HlsSource {
   playlist: string;
   startPosition?: number;
@@ -63,6 +69,7 @@ type HlsVideoPlayerProps = {
   toggleFullscreen?: () => void;
   fillHeight?: boolean;
   onToggleFillHeight?: () => void;
+  onTransformed?: (transform: ZoomTransform) => void;
   onError?: (error: RecordingPlayerError) => void;
   isDetailMode?: boolean;
   camera?: string;
@@ -93,6 +100,7 @@ export default function HlsVideoPlayer({
   toggleFullscreen,
   fillHeight = false,
   onToggleFillHeight,
+  onTransformed,
   onError,
   isDetailMode = false,
   camera,
@@ -323,11 +331,17 @@ export default function HlsVideoPlayer({
   useEffect(() => {
     const transform = transformRef.current;
     const wrapper = transform?.instance.wrapperComponent;
-    if (!transform || !wrapper) {
+    // hidden while scrubbing: nothing to measure, and the zoom must survive
+    if (!transform || !wrapper?.clientWidth || !wrapper.clientHeight) {
       return;
     }
 
     if (fillHeight && videoDimensions.width > 0) {
+      // keep the zoom and position the user panned to
+      if (filledRef.current) {
+        return;
+      }
+
       const shownHeight =
         (wrapper.clientWidth * videoDimensions.height) / videoDimensions.width;
       transform.centerView(wrapper.clientHeight / shownHeight, 0);
@@ -336,7 +350,7 @@ export default function HlsVideoPlayer({
       transform.resetTransform(0);
       filledRef.current = false;
     }
-  }, [fillHeight, videoDimensions]);
+  }, [fillHeight, videoDimensions.width, videoDimensions.height]);
 
   return (
     <TransformWrapper
@@ -346,6 +360,7 @@ export default function HlsVideoPlayer({
       onZoom={(zoom) => setZoomScale(zoom.state.scale)}
       disabled={!frigateControls}
       panning={{ lockAxisY: fillHeight }}
+      onTransformed={(_, state) => onTransformed?.(state)}
     >
       {frigateControls && (
         <VideoControls
