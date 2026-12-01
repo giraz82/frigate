@@ -3,6 +3,7 @@
  *
  * On a phone held in landscape the height is the scarce dimension, so the
  * video should get all of it: no bottom bar, controls in a side column.
+ * In portrait a tap on the live video fills the height, cropping the sides.
  */
 
 import { test, expect, type FrigateApp } from "../fixtures/frigate-test";
@@ -63,5 +64,33 @@ test.describe("Phone landscape layout @high @mobile", () => {
     await expect(
       frigateApp.page.locator('a[href="/review"]').first(),
     ).toBeVisible();
+  });
+});
+
+test.describe("Phone portrait layout @high @mobile", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("live camera: a tap fills the height, a second tap fits it back", async ({
+    frigateApp,
+  }) => {
+    test.skip(!frigateApp.isMobile, "Mobile-only");
+    await frigateApp.goto("/#front_door");
+    const frame = frigateApp.page.locator("#live-frame");
+    await expect(frame).toBeVisible();
+    const container = await frigateApp.page
+      .locator("#player-container")
+      .boundingBox();
+    const fitted = (await frame.boundingBox())!.height;
+    expect(fitted).toBeLessThan(container!.height * 0.5);
+
+    await frame.tap();
+    await expect
+      .poll(async () => (await frame.boundingBox())!.height)
+      .toBeGreaterThan(container!.height * 0.95);
+
+    await frame.tap();
+    await expect
+      .poll(async () => Math.round((await frame.boundingBox())!.height))
+      .toBe(Math.round(fitted));
   });
 });

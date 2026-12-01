@@ -88,7 +88,11 @@ import {
   MdPhotoCamera,
 } from "react-icons/md";
 import { Link, useNavigate } from "react-router-dom";
-import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
+import {
+  ReactZoomPanPinchContentRef,
+  TransformWrapper,
+  TransformComponent,
+} from "react-zoom-pan-pinch";
 import useSWR from "swr";
 import { cn } from "@/lib/utils";
 import { useSessionPersistence } from "@/hooks/use-session-persistence";
@@ -236,6 +240,36 @@ export default function LiveCameraView({
   const ptzOriginRef = useRef<{ x: number; y: number } | null>(null);
 
   const [overlaySize] = useResizeObserver(clickOverlayRef);
+
+  // phone in portrait: a tap zooms the video to the full height, the sides
+  // are cropped and reachable by panning; another tap fits it back
+  const transformRef = useRef<ReactZoomPanPinchContentRef>(null);
+  const [filledHeight, setFilledHeight] = useState(false);
+
+  const toggleFillHeight = useCallback(() => {
+    const transform = transformRef.current;
+    const frame = clickOverlayRef.current;
+    const container = containerRef.current;
+    if (!transform || !frame || !container || !frame.offsetHeight) {
+      return;
+    }
+
+    if (transform.instance.transformState.scale > 1) {
+      transform.resetTransform();
+      setFilledHeight(false);
+    } else {
+      // the transform content has 8px of padding on each side
+      transform.centerView((container.clientHeight - 16) / frame.offsetHeight);
+      setFilledHeight(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isPortrait && filledHeight) {
+      transformRef.current?.resetTransform();
+      setFilledHeight(false);
+    }
+  }, [isPortrait, filledHeight]);
 
   const onPtzStageDown = useCallback(
     (e: KonvaEventObject<MouseEvent> | KonvaEventObject<TouchEvent>) => {
@@ -516,10 +550,14 @@ export default function LiveCameraView({
 
   return (
     <TransformWrapper
+      ref={transformRef}
       minScale={1.0}
       wheel={{ smoothStep: 0.005 }}
       disabled={debug || clickOverlay}
-      panning={{ disabled: clickOverlay }}
+      panning={{ disabled: clickOverlay, lockAxisY: filledHeight }}
+      // a double tap would toggle the fill twice and zoom on top of it
+      doubleClick={{ disabled: isMobile && isPortrait }}
+      onPinchingStart={() => setFilledHeight(false)}
     >
       <Toaster position="top-center" closeButton={true} />
       <div
@@ -717,7 +755,13 @@ export default function LiveCameraView({
                   "flex flex-col items-center justify-center",
                   growClassName,
                 )}
+                id="live-frame"
                 ref={clickOverlayRef}
+                onClick={
+                  isMobile && isPortrait && !clickOverlay
+                    ? toggleFillHeight
+                    : undefined
+                }
                 style={{
                   aspectRatio: constrainedAspectRatio,
                 }}
