@@ -258,8 +258,8 @@ export default function LiveCameraView({
       transform.resetTransform();
       setFilledHeight(false);
     } else {
-      // the transform content has 8px of padding on each side
-      transform.centerView((container.clientHeight - 16) / frame.offsetHeight);
+      // fill the whole container, over the content's 8px padding too
+      transform.centerView(container.clientHeight / frame.offsetHeight);
       setFilledHeight(true);
     }
   }, []);
