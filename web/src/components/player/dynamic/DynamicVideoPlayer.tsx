@@ -53,6 +53,8 @@ type DynamicVideoPlayerProps = {
   onSeekToTime?: (timestamp: number, play?: boolean) => void;
   setFullResolution: React.Dispatch<React.SetStateAction<VideoResolutionType>>;
   toggleFullscreen: () => void;
+  fillHeight?: boolean;
+  onToggleFillHeight?: () => void;
   containerRef?: React.MutableRefObject<HTMLDivElement | null>;
   transformedOverlay?: ReactNode;
 };
@@ -73,6 +75,8 @@ export default function DynamicVideoPlayer({
   onSeekToTime,
   setFullResolution,
   toggleFullscreen,
+  fillHeight,
+  onToggleFillHeight,
   containerRef,
   transformedOverlay,
 }: DynamicVideoPlayerProps) {
@@ -341,6 +345,8 @@ export default function DynamicVideoPlayer({
           hotKeys={hotKeys}
           supportsFullscreen={supportsFullscreen}
           fullscreen={fullscreen}
+          fillHeight={fillHeight}
+          onToggleFillHeight={onToggleFillHeight}
           inpointOffset={inpointOffset}
           onTimeUpdate={onTimeUpdate}
           onPlayerLoaded={onPlayerLoaded}

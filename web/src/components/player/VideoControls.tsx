@@ -34,7 +34,7 @@ import {
 } from "../ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { FaCompress, FaExpand } from "react-icons/fa";
-import { TbCameraDown } from "react-icons/tb";
+import { TbArrowAutofitHeight, TbCameraDown } from "react-icons/tb";
 import { useTranslation } from "react-i18next";
 
 type VideoControls = {
@@ -44,6 +44,7 @@ type VideoControls = {
   plusUpload?: boolean;
   snapshot?: boolean;
   fullscreen?: boolean;
+  fillHeight?: boolean;
 };
 
 const CONTROLS_DEFAULT: VideoControls = {
@@ -79,6 +80,8 @@ type VideoControlsProps = {
   onSnapshot?: () => void;
   snapshotLoading?: boolean;
   toggleFullscreen?: () => void;
+  fillHeight?: boolean;
+  onToggleFillHeight?: () => void;
   containerRef?: React.MutableRefObject<HTMLDivElement | null>;
 };
 export default function VideoControls({
@@ -103,6 +106,8 @@ export default function VideoControls({
   onSnapshot,
   snapshotLoading = false,
   toggleFullscreen,
+  fillHeight = false,
+  onToggleFillHeight,
   containerRef,
 }: VideoControlsProps) {
   // layout
@@ -318,6 +323,17 @@ export default function VideoControls({
             }
 
             onSnapshot();
+          }}
+        />
+      )}
+      {features.fillHeight && onToggleFillHeight && (
+        <TbArrowAutofitHeight
+          aria-label="Fill height"
+          role="button"
+          className={cn("size-5 cursor-pointer", fillHeight && "text-selected")}
+          onClick={(e: React.MouseEvent<SVGElement>) => {
+            e.stopPropagation();
+            onToggleFillHeight();
           }}
         />
       )}

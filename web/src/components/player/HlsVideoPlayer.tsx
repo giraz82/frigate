@@ -8,7 +8,11 @@ import {
 } from "react";
 import Hls, { HlsConfig } from "hls.js";
 import { isDesktop, isMobile } from "react-device-detect";
-import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
+import {
+  ReactZoomPanPinchContentRef,
+  TransformComponent,
+  TransformWrapper,
+} from "react-zoom-pan-pinch";
 import VideoControls from "./VideoControls";
 import { VideoResolutionType } from "@/types/live";
 import useSWR from "swr";
@@ -57,6 +61,8 @@ type HlsVideoPlayerProps = {
   getSnapshotUrl?: (playTime: number) => string | undefined;
   onSnapshot?: (playTime: number) => Promise<void> | void;
   toggleFullscreen?: () => void;
+  fillHeight?: boolean;
+  onToggleFillHeight?: () => void;
   onError?: (error: RecordingPlayerError) => void;
   isDetailMode?: boolean;
   camera?: string;
@@ -85,6 +91,8 @@ export default function HlsVideoPlayer({
   getSnapshotUrl,
   onSnapshot,
   toggleFullscreen,
+  fillHeight = false,
+  onToggleFillHeight,
   onError,
   isDetailMode = false,
   camera,
@@ -307,12 +315,37 @@ export default function HlsVideoPlayer({
     }
   }, [getVideoTime, onSnapshot]);
 
+  // the parent makes the player taller than the video; zoom the video to
+  // that height, the cropped sides stay reachable by panning
+  const transformRef = useRef<ReactZoomPanPinchContentRef>(null);
+  const filledRef = useRef(false);
+
+  useEffect(() => {
+    const transform = transformRef.current;
+    const wrapper = transform?.instance.wrapperComponent;
+    if (!transform || !wrapper) {
+      return;
+    }
+
+    if (fillHeight && videoDimensions.width > 0) {
+      const shownHeight =
+        (wrapper.clientWidth * videoDimensions.height) / videoDimensions.width;
+      transform.centerView(wrapper.clientHeight / shownHeight, 0);
+      filledRef.current = true;
+    } else if (filledRef.current) {
+      transform.resetTransform(0);
+      filledRef.current = false;
+    }
+  }, [fillHeight, videoDimensions]);
+
   return (
     <TransformWrapper
+      ref={transformRef}
       minScale={1.0}
       wheel={{ smoothStep: 0.005 }}
       onZoom={(zoom) => setZoomScale(zoom.state.scale)}
       disabled={!frigateControls}
+      panning={{ lockAxisY: fillHeight }}
     >
       {frigateControls && (
         <VideoControls
@@ -332,6 +365,7 @@ export default function HlsVideoPlayer({
             plusUpload: isAdmin && config?.plus?.enabled == true,
             snapshot: !!onSnapshot,
             fullscreen: supportsFullscreen,
+            fillHeight: !!onToggleFillHeight,
           }}
           setControlsOpen={setControlsOpen}
           setMuted={onSetMuted}
@@ -388,6 +422,8 @@ export default function HlsVideoPlayer({
           snapshotLoading={isSnapshotLoading}
           fullscreen={fullscreen}
           toggleFullscreen={toggleFullscreen}
+          fillHeight={fillHeight}
+          onToggleFillHeight={onToggleFillHeight}
           containerRef={containerRef}
         />
       )}

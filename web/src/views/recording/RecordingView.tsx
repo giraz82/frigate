@@ -40,6 +40,7 @@ import {
   isMobile,
   isMobileOnly,
   isTablet,
+  useMobileOrientation,
 } from "react-device-detect";
 import { IoMdArrowRoundBack } from "react-icons/io";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -464,6 +465,22 @@ export function RecordingView({
       return "normal";
     }
   }, [getCameraAspect, mainCamera]);
+
+  // phone in portrait: the player can grow to half the screen, the video is
+  // zoomed to fill it and the cropped sides are reachable by panning
+  const { isPortrait } = useMobileOrientation();
+  const canFillHeight =
+    isMobile &&
+    isPortrait &&
+    mainCameraAspect != "tall" &&
+    timelineType != "detail";
+  const [fillHeight, setFillHeight] = useState(false);
+
+  useEffect(() => {
+    if (!canFillHeight) {
+      setFillHeight(false);
+    }
+  }, [canFillHeight]);
 
   const grow = useMemo(() => {
     if (mainCameraAspect == "wide") {
@@ -899,15 +916,19 @@ export function RecordingView({
                       : "w-full"
                     : cn(
                         "flex-shrink-0 portrait:w-full landscape:h-full",
-                        mainCameraAspect == "wide"
-                          ? "aspect-wide"
-                          : mainCameraAspect == "tall"
-                            ? "aspect-tall portrait:h-full"
-                            : "aspect-video",
+                        fillHeight
+                          ? "h-[50dvh]"
+                          : mainCameraAspect == "wide"
+                            ? "aspect-wide"
+                            : mainCameraAspect == "tall"
+                              ? "aspect-tall portrait:h-full"
+                              : "aspect-video",
                       ),
                 )}
                 style={{
-                  aspectRatio: getCameraAspect(mainCamera),
+                  aspectRatio: fillHeight
+                    ? undefined
+                    : getCameraAspect(mainCamera),
                 }}
               >
                 {(isDesktop || isTablet) && (
@@ -951,6 +972,12 @@ export function RecordingView({
                   supportsFullscreen={supportsFullScreen}
                   setFullResolution={setFullResolution}
                   toggleFullscreen={toggleFullscreen}
+                  fillHeight={fillHeight}
+                  onToggleFillHeight={
+                    canFillHeight
+                      ? () => setFillHeight((filled) => !filled)
+                      : undefined
+                  }
                   containerRef={mainLayoutRef}
                 />
               </div>
