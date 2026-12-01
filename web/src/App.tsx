@@ -73,6 +73,12 @@ function DefaultAppView() {
       {isDesktop && <Sidebar />}
       {isDesktop && <Statusbar />}
       {isMobile && <Bottombar />}
+      {isMobile && (
+        // iOS 26+ blurs the top of a Home Screen web app unless an opaque,
+        // fixed, full-width box sits under the status bar; it fills the
+        // status bar with this colour instead
+        <div className="pointer-events-none fixed inset-x-0 top-0 z-50 h-2 bg-background landscape:hidden" />
+      )}
       <div
         id="pageRoot"
         className={cn(

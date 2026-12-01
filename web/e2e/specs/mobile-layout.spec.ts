@@ -70,6 +70,40 @@ test.describe("Phone landscape layout @high @mobile", () => {
 test.describe("Phone portrait layout @high @mobile", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
+  // iOS 26+ blurs the top ~105pt of a Home Screen web app unless the point
+  // 4px below the top centre hits an opaque, fixed, near full-width box
+  test("an opaque fixed strip at the top keeps the iOS status bar solid", async ({
+    frigateApp,
+  }) => {
+    test.skip(!frigateApp.isMobile, "Mobile-only");
+    await frigateApp.goto("/review");
+    const strip = await frigateApp.page.evaluate(() => {
+      // WebKit's hit test ignores pointer-events, elementFromPoint does not
+      const x = window.innerWidth / 2;
+      const el = Array.from(document.querySelectorAll("body *")).find((e) => {
+        const r = e.getBoundingClientRect();
+        return (
+          getComputedStyle(e).position == "fixed" &&
+          r.left <= x &&
+          r.right >= x &&
+          r.top <= 4 &&
+          r.bottom > 6
+        );
+      });
+      if (!el) return null;
+      const style = getComputedStyle(el);
+      return {
+        widthShare: el.getBoundingClientRect().width / window.innerWidth,
+        background: style.backgroundColor,
+        opacity: style.opacity,
+      };
+    });
+    expect(strip).not.toBeNull();
+    expect(strip!.widthShare).toBeGreaterThan(0.9);
+    expect(strip!.background).not.toMatch(/rgba\(.*, 0\)|transparent/);
+    expect(Number(strip!.opacity)).toBe(1);
+  });
+
   test("live camera: a tap fills the height, a second tap fits it back", async ({
     frigateApp,
   }) => {
