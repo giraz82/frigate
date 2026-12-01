@@ -21,7 +21,7 @@ import {
 } from "@/context/statusbar-provider";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { isMobile } from "react-device-detect";
+import { isMobile, isMobileOnly } from "react-device-detect";
 import { isPWA } from "@/utils/isPWA";
 import { useTranslation } from "react-i18next";
 
@@ -75,6 +75,8 @@ function Bottombar() {
           (isPWA
             ? "h-[calc(3rem+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] md:h-[calc(4rem+env(safe-area-inset-bottom))]"
             : "h-12 md:h-16 md:pb-2"),
+        // a phone in landscape has no height to spare: the video gets it all
+        isMobileOnly && "landscape:hidden",
       )}
     >
       {navItems.map((item) => (

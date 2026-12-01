@@ -613,13 +613,30 @@ export function RecordingView({
       currentTime={currentTime}
       camera={mainCamera}
     >
-      <div ref={contentRef} className="flex size-full flex-col pt-2">
+      <div
+        ref={contentRef}
+        className={cn(
+          "flex size-full flex-col pt-2",
+          isMobile && "landscape:flex-row landscape:gap-1 landscape:p-1",
+        )}
+      >
         <Toaster closeButton={true} />
-        <div className="relative mb-2 flex h-11 w-full items-center justify-between px-2">
-          {isMobile && (
-            <Logo className="absolute inset-x-1/2 h-8 -translate-x-1/2" />
+        <div
+          className={cn(
+            "relative mb-2 flex h-11 w-full items-center justify-between px-2",
+            isMobile &&
+              "landscape:mb-0 landscape:h-full landscape:w-12 landscape:flex-col landscape:px-0",
           )}
-          <div className={cn("flex items-center gap-2")}>
+        >
+          {isMobile && (
+            <Logo className="absolute inset-x-1/2 h-8 -translate-x-1/2 landscape:hidden" />
+          )}
+          <div
+            className={cn(
+              "flex items-center gap-2",
+              isMobile && "landscape:flex-col",
+            )}
+          >
             <Button
               className="flex items-center gap-2.5 rounded-lg"
               aria-label={t("label.back", { ns: "common" })}
@@ -649,7 +666,12 @@ export function RecordingView({
               )}
             </Button>
           </div>
-          <div className="flex items-center justify-end gap-2">
+          <div
+            className={cn(
+              "flex items-center justify-end gap-2",
+              isMobile && "landscape:flex-col",
+            )}
+          >
             <MobileCameraDrawer
               allCameras={effectiveCameras}
               selected={mainCamera}
@@ -866,6 +888,7 @@ export function RecordingView({
             >
               <div
                 key={mainCamera}
+                id="recording-player"
                 className={cn(
                   "relative flex max-h-full min-h-0 min-w-0 max-w-full items-center justify-center",
                   isDesktop
