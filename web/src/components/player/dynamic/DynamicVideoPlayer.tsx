@@ -139,6 +139,7 @@ export default function DynamicVideoPlayer({
   const [source, setSource] = useState<HlsSource | undefined>(undefined);
   // while scrubbing the preview stands in for the zoomed video
   const [zoom, setZoom] = useState<ZoomTransform>();
+  const zoomed = fillHeight || (zoom?.scale ?? 1) > 1;
 
   // start at correct time
 
@@ -389,15 +390,15 @@ export default function DynamicVideoPlayer({
       )}
       <div
         className={
-          fillHeight
+          zoomed
             ? "pointer-events-none absolute inset-0 overflow-hidden"
             : "contents"
         }
       >
         <div
-          className={fillHeight ? "size-full" : "contents"}
+          className={zoomed ? "size-full" : "contents"}
           style={
-            fillHeight && zoom
+            zoomed && zoom
               ? {
                   transform: `translate(${zoom.positionX}px, ${zoom.positionY}px) scale(${zoom.scale})`,
                   transformOrigin: "0 0",
@@ -407,7 +408,7 @@ export default function DynamicVideoPlayer({
         >
           <PreviewPlayer
             className={cn(
-              fillHeight ? "size-full" : className,
+              zoomed ? "size-full" : className,
               isScrubbing || isLoading ? "visible" : "hidden",
             )}
             camera={camera}

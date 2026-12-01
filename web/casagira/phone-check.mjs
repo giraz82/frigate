@@ -115,6 +115,34 @@ try {
     report.recBack = await rect("#recording-player");
     report.recVideoBack = await rect("#recording-player video");
   }
+
+  // landscape: zoom with the wheel (pinch stand-in), pan, then drag the
+  // timeline: the preview and the video afterwards must keep that framing
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto(`${base}/review?timestamp=${camera}_${start}`);
+  await page.waitForFunction(
+    () => (document.querySelector("#recording-player video")?.readyState ?? 0) >= 2,
+    null,
+    { timeout: 20_000 },
+  );
+  await settle();
+  const land = await rect("#recording-player");
+  await page.mouse.move(land.x + land.w * 0.3, land.y + land.h * 0.4);
+  await page.mouse.dblclick(land.x + land.w * 0.3, land.y + land.h * 0.4);
+  await settle();
+  report.landZoomed = await rect("#recording-player video");
+  await page.screenshot({ path: `${out}/land-zoomed.png` });
+  const hLand = await rect("[role=scrollbar] .bg-destructive");
+  await page.mouse.move(hLand.x + hLand.w / 2, hLand.y + hLand.h / 2);
+  await page.mouse.down();
+  await page.mouse.move(hLand.x + hLand.w / 2, hLand.y + 80, { steps: 15 });
+  await page.waitForTimeout(2500);
+  report.landPreview = await rect("#recording-player .absolute.inset-0 > div");
+  await page.screenshot({ path: `${out}/land-scrub.png` });
+  await page.mouse.up();
+  await page.waitForTimeout(4000);
+  report.landAfter = await rect("#recording-player video");
+  await page.screenshot({ path: `${out}/land-after.png` });
 } catch (e) {
   await page.screenshot({ path: `${out}/error.png` });
   console.error(String(e).split("\n")[0], page.url());
